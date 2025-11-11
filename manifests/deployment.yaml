@@ -1,0 +1,76 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dcloud-console-server
+  labels:
+    app.kubernetes.io/component: console-server
+    app.kubernetes.io/created-by: dcloud-console-server
+    app.kubernetes.io/instance: dcloud-console-server
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: console-server
+      app.kubernetes.io/created-by: dcloud-console-server
+      app.kubernetes.io/instance: dcloud-console-server
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/component: console-server
+        app.kubernetes.io/created-by: dcloud-console-server
+        app.kubernetes.io/instance: dcloud-console-server
+    spec:
+      serviceAccountName: dcloud-console-server
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: apiserver
+          image: console:latest
+          imagePullPolicy: Always
+          command: [ "/apiserver" ]
+          args:
+            - --server-prot=8768
+            - --cert-dir=/tmp/dcloud-console-server-cert
+            - --config-dir=/config
+          ports:
+            - name: api
+              protocol: TCP
+              containerPort: 8768
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+          volumeMounts:
+            - name: apiserver-config
+              mountPath: /config
+              readOnly: true
+            - name: apiserver-cert
+              mountPath: /tmp/dcloud-console-server-cert
+              readOnly: true
+        - name: webserver
+          image: console:latest
+          imagePullPolicy: Always
+          command: [ "/webserver" ]
+          args:
+            - --disable-tls=true
+            - --server-prot=8080
+          ports:
+            - name: web
+              protocol: TCP
+              containerPort: 8080
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+      terminationGracePeriodSeconds: 10
+      volumes:
+        - name: apiserver-config
+          configMap:
+            name: dcloud-console-apiserver
+        - name: apiserver-cert
+          secret:
+            secretName: dcloud-console-apiserver-cert

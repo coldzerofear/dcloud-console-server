@@ -1,0 +1,38 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/component: console-apiserver
+    app.kubernetes.io/created-by: dcloud-console-server
+    app.kubernetes.io/instance: dcloud-console-server
+  name: dcloud-console-apiserver
+spec:
+  ports:
+    - name: api
+      port: 443
+      targetPort: api
+  selector:
+    app.kubernetes.io/component: console-server
+    app.kubernetes.io/created-by: dcloud-console-server
+    app.kubernetes.io/instance: dcloud-console-server
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/component: console-webserver
+    app.kubernetes.io/created-by: dcloud-console-server
+    app.kubernetes.io/instance: dcloud-console-server
+  name: dcloud-console-webserver
+spec:
+  ports:
+    - name: web
+      port: 8080
+      targetPort: web
+      nodePort: 32002
+  selector:
+    app.kubernetes.io/component: console-server
+    app.kubernetes.io/created-by: dcloud-console-server
+    app.kubernetes.io/instance: dcloud-console-server
+  type: NodePort

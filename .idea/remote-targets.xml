@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="RemoteTargetsManager">
+    <targets>
+      <target name="root@172.25.146.163:22" type="ssh/sftp" uuid="8e4e7af7-bc6a-430a-b009-3747d266b869">
+        <config>
+          <option name="projectRootOnTarget" value="/root/go/src/dcloud-console-server" />
+          <option name="serverName" value="root@172.25.146.163:22 password" />
+        </config>
+        <ContributedStateBase type="GoLanguageRuntime">
+          <config>
+            <option name="goPath" value="/root/go" />
+            <option name="goRoot" value="/usr/local/go/bin/go" />
+            <option name="goVersion" value="go1.22.3 linux/amd64" />
+          </config>
+        </ContributedStateBase>
+      </target>
+    </targets>
+  </component>
+</project>

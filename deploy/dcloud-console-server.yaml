@@ -1,0 +1,321 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  labels:
+    control-plane: dcloud-console-server
+  name: dcloud-console-server
+  namespace: dcloud
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: dcloud-console-server
+  namespace: kubevirt
+rules:
+- apiGroups:
+  - ""
+  resourceNames:
+  - kubevirt-virt-handler-certs
+  resources:
+  - secrets
+  verbs:
+  - get
+  - list
+  - watch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: dcloud-console-server
+rules:
+- apiGroups:
+  - ""
+  resources:
+  - pods
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - kubevirt.io
+  resources:
+  - virtualmachineinstances
+  - virtualmachines
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - subresources.kubevirt.io
+  resources:
+  - virtualmachineinstances/vnc
+  - virtualmachineinstances/console
+  verbs:
+  - get
+- apiGroups:
+  - ""
+  resources:
+  - serviceaccounts
+  verbs:
+  - get
+  - list
+  - watch
+  - create
+  - update
+  - delete
+  - patch
+- apiGroups:
+  - ""
+  resources:
+  - serviceaccounts/token
+  verbs:
+  - create
+- apiGroups:
+  - rbac.authorization.k8s.io
+  resources:
+  - roles
+  - rolebindings
+  verbs:
+  - get
+  - list
+  - watch
+  - create
+  - update
+  - delete
+  - patch
+- apiGroups:
+  - authentication.k8s.io
+  resources:
+  - tokenreviews
+  verbs:
+  - create
+- apiGroups:
+  - authorization.k8s.io
+  resources:
+  - subjectaccessreviews
+  verbs:
+  - create
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: token.dcloud.tydic.io:generate
+rules:
+- apiGroups:
+  - token.dcloud.tydic.io
+  resources:
+  - virtualmachines/vnc
+  - virtualmachines/console
+  verbs:
+  - get
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: dcloud-console-server
+  namespace: kube-system
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: extension-apiserver-authentication-reader
+subjects:
+- kind: ServiceAccount
+  name: dcloud-console-server
+  namespace: dcloud
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: dcloud-console-server
+  namespace: kubevirt
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: dcloud-console-server
+subjects:
+- kind: ServiceAccount
+  name: dcloud-console-server
+  namespace: dcloud
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: dcloud-console-server
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: dcloud-console-server
+subjects:
+- kind: ServiceAccount
+  name: dcloud-console-server
+  namespace: dcloud
+---
+apiVersion: v1
+data:
+  tls-profile-v1.yaml: '{}'
+kind: ConfigMap
+metadata:
+  name: dcloud-console-apiserver
+  namespace: dcloud
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/component: console-apiserver
+    app.kubernetes.io/created-by: dcloud-console-server
+    app.kubernetes.io/instance: dcloud-console-server
+  name: dcloud-console-apiserver
+  namespace: dcloud
+spec:
+  ports:
+  - name: api
+    port: 443
+    targetPort: api
+  selector:
+    app.kubernetes.io/component: console-server
+    app.kubernetes.io/created-by: dcloud-console-server
+    app.kubernetes.io/instance: dcloud-console-server
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/component: console-webserver
+    app.kubernetes.io/created-by: dcloud-console-server
+    app.kubernetes.io/instance: dcloud-console-server
+  name: dcloud-console-webserver
+  namespace: dcloud
+spec:
+  ports:
+  - name: web
+    nodePort: 32002
+    port: 8080
+    targetPort: web
+  selector:
+    app.kubernetes.io/component: console-server
+    app.kubernetes.io/created-by: dcloud-console-server
+    app.kubernetes.io/instance: dcloud-console-server
+  type: NodePort
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/component: console-server
+    app.kubernetes.io/created-by: dcloud-console-server
+    app.kubernetes.io/instance: dcloud-console-server
+  name: dcloud-console-server
+  namespace: dcloud
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: console-server
+      app.kubernetes.io/created-by: dcloud-console-server
+      app.kubernetes.io/instance: dcloud-console-server
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/component: console-server
+        app.kubernetes.io/created-by: dcloud-console-server
+        app.kubernetes.io/instance: dcloud-console-server
+    spec:
+      containers:
+      - args:
+        - --server-prot=8768
+        - --cert-dir=/tmp/dcloud-console-server-cert
+        - --config-dir=/config
+        command:
+        - /apiserver
+        image: registry.tydic.com/dcloud/dcloud-console-server:latest
+        imagePullPolicy: Always
+        name: apiserver
+        ports:
+        - containerPort: 8768
+          name: api
+          protocol: TCP
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - mountPath: /config
+          name: apiserver-config
+          readOnly: true
+        - mountPath: /tmp/dcloud-console-server-cert
+          name: apiserver-cert
+          readOnly: true
+      - args:
+        - --disable-tls=true
+        - --server-prot=8080
+        command:
+        - /webserver
+        image: registry.tydic.com/dcloud/dcloud-console-server:latest
+        imagePullPolicy: Always
+        name: webserver
+        ports:
+        - containerPort: 8080
+          name: web
+          protocol: TCP
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: dcloud-console-server
+      terminationGracePeriodSeconds: 10
+      volumes:
+      - configMap:
+          name: dcloud-console-apiserver
+        name: apiserver-config
+      - name: apiserver-cert
+        secret:
+          secretName: dcloud-console-apiserver-cert
+---
+apiVersion: apiregistration.k8s.io/v1
+kind: APIService
+metadata:
+  annotations:
+    cert-manager.io/inject-ca-from: dcloud/dcloud-console-apiserver-cert
+  name: v1.token.dcloud.tydic.io
+spec:
+  group: token.dcloud.tydic.io
+  groupPriorityMinimum: 2000
+  insecureSkipTLSVerify: false
+  service:
+    name: dcloud-console-apiserver
+    namespace: dcloud
+    port: 443
+  version: v1
+  versionPriority: 10
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: dcloud-console-apiserver-cert
+  namespace: dcloud
+spec:
+  dnsNames:
+  - dcloud-console-apiserver.dcloud.svc
+  - dcloud-console-apiserver.dcloud.svc.cluster.local
+  duration: 8760h
+  issuerRef:
+    kind: Issuer
+    name: dcloud-console-server-selfsigned-issuer
+  renewBefore: 360h
+  secretName: dcloud-console-apiserver-cert
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: dcloud-console-server-selfsigned-issuer
+  namespace: dcloud
+spec:
+  selfSigned: {}

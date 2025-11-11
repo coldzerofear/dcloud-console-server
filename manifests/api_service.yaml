@@ -1,0 +1,17 @@
+apiVersion: apiregistration.k8s.io/v1
+kind: APIService
+metadata:
+  name: v1.token.dcloud.tydic.io
+  annotations:
+    cert-manager.io/inject-ca-from: dcloud/dcloud-console-apiserver-cert
+spec:
+  insecureSkipTLSVerify: false
+  group: token.dcloud.tydic.io
+  version: v1
+  groupPriorityMinimum: 2000
+  versionPriority: 10
+  service:
+    name: dcloud-console-apiserver
+    # TODO: use kustomize to set this namesapce
+    namespace: dcloud
+    port: 443

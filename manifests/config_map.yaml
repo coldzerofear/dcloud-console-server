@@ -1,0 +1,6 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dcloud-console-apiserver
+data:
+  tls-profile-v1.yaml: "{}"

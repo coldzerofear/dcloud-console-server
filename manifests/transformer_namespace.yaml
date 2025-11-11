@@ -1,0 +1,7 @@
+apiVersion: builtin
+kind: NamespaceTransformer
+metadata:
+  name: namespace-transformer
+  namespace: dcloud
+setRoleBindingSubjects: allServiceAccounts
+unsetOnly: true

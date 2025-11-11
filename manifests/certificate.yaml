@@ -1,0 +1,14 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: dcloud-console-apiserver-cert
+spec:
+  dnsNames:
+    - dcloud-console-apiserver.dcloud.svc
+    - dcloud-console-apiserver.dcloud.svc.cluster.local
+  issuerRef:
+    kind: Issuer
+    name: dcloud-console-server-selfsigned-issuer
+  secretName: dcloud-console-apiserver-cert
+  duration: 8760h
+  renewBefore: 360h

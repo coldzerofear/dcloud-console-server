@@ -1,0 +1,12 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: token.dcloud.tydic.io:generate
+rules:
+- apiGroups:
+  - token.dcloud.tydic.io
+  resources:
+  - virtualmachines/vnc
+  - virtualmachines/console
+  verbs:
+  - get
